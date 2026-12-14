@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: employee-frontend
+  namespace: employee-management
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: employee-frontend
+  template:
+    metadata:
+      labels:
+        app: employee-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: dockvinay/employee-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80

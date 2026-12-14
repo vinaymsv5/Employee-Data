@@ -1,0 +1,75 @@
+
+trigger: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  azureServiceConnection: 'kk-azure-main-f372068c157f4098'
+  terraformVersion: '1.9.8'
+
+  workingDirectory: '$(System.DefaultWorkingDirectory)/Infra_pipeline'
+
+stages:
+- stage: Deploy_Container
+  displayName: 'Deploy Azure Container using Terraform'
+
+  jobs:
+  - job: Terraform_Deployment
+    displayName: 'Terraform Deployment'
+
+    steps:
+
+    - checkout: self
+
+    # Step 1: Install Terraform
+    - task: Bash@3
+      displayName: 'Install Terraform CLI'
+      inputs:
+        targetType: inline
+        script: |
+          set -e
+
+          cd /tmp
+
+          curl -fsSLO https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip
+
+          unzip -o terraform_$(terraformVersion)_linux_amd64.zip
+
+          sudo mv terraform /usr/local/bin/terraform
+
+          terraform version
+
+    # Step 2: Authenticate and deploy
+    - task: AzureCLI@2
+      displayName: 'Terraform Init, Plan and Apply'
+
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        workingDirectory: '$(workingDirectory)'
+
+        inlineScript: |
+
+          echo "Terraform Init"
+
+          terraform init -input=false
+
+          echo "Terraform Validate"
+
+          terraform validate
+
+          echo "Terraform Plan"
+
+          terraform plan -input=false -out=tfplan
+
+          echo "Terraform Apply"
+
+          terraform apply -input=false -auto-approve tfplan
+
+          echo "Terraform Outputs"
+
+          terraform output
+
+          echo "Azure container and aks deployment successful!"

@@ -1,0 +1,10 @@
+resource_group_name = "kml_rg_main-f372068c157f4098"
+vnet_name           = "employee-vnet"
+aks_subnet_name     = "aks-subnet"
+aks_name            = "employee-aks"
+node_count          = 1
+node_vm_size        = "Standard_D2s_v3"
+postgres_subnet_name = "postgres-subnet"
+postgres_server_name = "employee-pg-demo-2026"
+postgres_admin_username = "pgadminuser"
+postgres_database_name = "employee_db"

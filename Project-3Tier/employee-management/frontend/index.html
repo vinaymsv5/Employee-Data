@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Employee Management System</title>
+
+    <!-- Connect CSS file -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Connect JavaScript file -->
+    <script src="script.js" defer></script>
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- Application Header -->
+        <header class="header">
+
+            <div>
+                <h1>Employee Management System</h1>
+                <p>Manage your organization's employees</p>
+            </div>
+
+            <span class="header-label">EMS Dashboard</span>
+
+        </header>
+
+
+        <!-- Employee Statistics -->
+        <section class="statistics">
+
+            <div class="stat-card">
+                <h3>Total Employees</h3>
+                <p id="totalEmployees">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Departments</h3>
+                <p id="totalDepartments">0</p>
+            </div>
+
+        </section>
+
+
+        <!-- Add Employee Form -->
+        <section class="form-section">
+
+            <h2 id="formTitle">Add New Employee</h2>
+
+            <form id="employeeForm">
+
+                <input type="hidden" id="employeeId">
+
+                <div class="form-group">
+
+                    <label for="name">Employee Name</label>
+
+                    <input
+                        type="text"
+                        id="name"
+                        placeholder="Enter employee name"
+                        required
+                        maxlength="80">
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="email">Email Address</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        placeholder="Enter email address"
+                        required
+                        maxlength="254">
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="department">Department</label>
+
+                    <select id="department" required>
+
+                        <option value="">Select Department</option>
+
+                        <option value="DevOps">DevOps</option>
+
+                        <option value="Development">Development</option>
+
+                        <option value="Testing">Testing</option>
+
+                        <option value="HR">HR</option>
+
+                        <option value="Finance">Finance</option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="role">Job Role</label>
+
+                    <input
+                        type="text"
+                        id="role"
+                        placeholder="Enter job role"
+                        required
+                        maxlength="80">
+
+                </div>
+
+
+                <div class="form-buttons">
+
+                    <button type="submit" id="submitButton">
+                        Add Employee
+                    </button>
+
+                    <button
+                        type="button"
+                        id="cancelButton"
+                        class="cancel-button"
+                        hidden>
+                        Cancel
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- Employee List -->
+        <section class="employee-section">
+
+            <div class="employee-heading">
+
+                <h2>Employee Directory</h2>
+
+                <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Search employees...">
+
+            </div>
+
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Employee ID</th>
+
+                            <th>Name</th>
+
+                            <th>Email</th>
+
+                            <th>Department</th>
+
+                            <th>Role</th>
+
+                            <th>Actions</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="employeeTable">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p id="emptyMessage" class="empty-message" hidden>
+                No employees found.
+            </p>
+
+        </section>
+
+    </div>
+
+</body>
+
+</html>

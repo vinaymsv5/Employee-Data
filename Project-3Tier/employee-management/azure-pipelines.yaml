@@ -1,0 +1,188 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: employee-management-secrets
+
+  - name: dockerFrontendRepo
+    value: employee-frontend
+
+  - name: dockerBackendRepo
+    value: employee-backend
+
+  - name: namespace
+    value: employee-management
+
+  - name: resourceGroup
+    value: Demorg
+
+  - name: aksCluster
+    value: employee-aks
+
+  - name: imageTag
+    value: $(Build.BuildId)
+
+stages:
+
+# =====================================
+# STAGE 1: BUILD AND PUSH
+# =====================================
+
+- stage: BuildAndPush
+  displayName: Build and Push Docker Images
+
+  jobs:
+  - job: DockerBuild
+    displayName: Build Frontend and Backend
+
+    steps:
+    - checkout: self
+
+    - task: Docker@2
+      displayName: Build and Push Frontend
+      inputs:
+        command: buildAndPush
+        containerRegistry: dockerhub-connection
+        repository: $(DOCKERHUB_USERNAME)/$(dockerFrontendRepo)
+        Dockerfile: $(Build.SourcesDirectory)/frontend/Dockerfile
+        buildContext: $(Build.SourcesDirectory)/frontend
+        tags: |
+          $(imageTag)
+          latest
+
+    - task: Docker@2
+      displayName: Build and Push Backend
+      inputs:
+        command: buildAndPush
+        containerRegistry: dockerhub-connection
+        repository: $(DOCKERHUB_USERNAME)/$(dockerBackendRepo)
+        Dockerfile: $(Build.SourcesDirectory)/backend/Dockerfile
+        buildContext: $(Build.SourcesDirectory)/backend
+        tags: |
+          $(imageTag)
+          latest
+
+
+# =====================================
+# STAGE 2: DEPLOY TO AKS
+# =====================================
+
+- stage: DeployToAKS
+  displayName: Deploy Application to AKS
+  dependsOn: BuildAndPush
+
+  jobs:
+  - job: Deploy
+    displayName: Configure Database and Deploy
+
+    steps:
+    - checkout: self
+
+    - task: AzureCLI@2
+      displayName: Configure PostgreSQL and Deploy to AKS
+
+      inputs:
+        azureSubscription: azure-employee-connection
+        scriptType: bash
+        scriptLocation: inlineScript
+
+        inlineScript: |
+
+          set -euo pipefail
+
+          echo "Connecting to AKS..."
+
+          az aks get-credentials \
+            --resource-group "$(resourceGroup)" \
+            --name "$(aksCluster)" \
+            --overwrite-existing
+
+          echo "Creating namespace..."
+
+          kubectl create namespace "$(namespace)" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          echo "Creating Docker Hub pull secret..."
+
+          kubectl create secret docker-registry dockerhub-secret \
+            --namespace "$(namespace)" \
+            --docker-server=https://index.docker.io/v1/ \
+            --docker-username="$DOCKERHUB_USERNAME" \
+            --docker-password="$DOCKERHUB_TOKEN" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          echo "Creating PostgreSQL ConfigMap..."
+
+          kubectl create configmap employee-db-config \
+            --namespace "$(namespace)" \
+            --from-literal=DB_HOST="$DB_HOST" \
+            --from-literal=DB_PORT="$DB_PORT" \
+            --from-literal=DB_NAME="$DB_NAME" \
+            --from-literal=DB_USER="$DB_USER" \
+            --from-literal=DB_SSLMODE="$DB_SSLMODE" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          echo "Creating PostgreSQL Secret..."
+
+          kubectl create secret generic employee-db-secret \
+            --namespace "$(namespace)" \
+            --from-literal=DB_PASSWORD="$DB_PASSWORD" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          echo "Applying Kubernetes manifests..."
+
+          kubectl apply \
+            -f "$(Build.SourcesDirectory)/kubernetes/app/" \
+            --namespace "$(namespace)"
+
+          echo "Updating backend image..."
+
+          kubectl set image deployment/employee-backend \
+            backend="$(DOCKERHUB_USERNAME)/$(dockerBackendRepo):$(imageTag)" \
+            --namespace "$(namespace)"
+
+          echo "Updating frontend image..."
+
+          kubectl set image deployment/employee-frontend \
+            frontend="$(DOCKERHUB_USERNAME)/$(dockerFrontendRepo):$(imageTag)" \
+            --namespace "$(namespace)"
+
+          echo "Waiting for backend rollout..."
+
+          kubectl rollout status deployment/employee-backend \
+            --namespace "$(namespace)" \
+            --timeout=300s
+
+          echo "Waiting for frontend rollout..."
+
+          kubectl rollout status deployment/employee-frontend \
+            --namespace "$(namespace)" \
+            --timeout=300s
+
+          echo "Deployment completed."
+
+          echo "Deployment status:"
+          kubectl get deployments -n "$(namespace)"
+
+          echo "Pod status:"
+          kubectl get pods -n "$(namespace)"
+
+          echo "Service status:"
+          kubectl get services -n "$(namespace)"
+
+      env:
+        DOCKERHUB_USERNAME: $(DOCKERHUB_USERNAME)
+        DOCKERHUB_TOKEN: $(DOCKERHUB_TOKEN)
+        DB_HOST: $(DB_HOST)
+        DB_PORT: $(DB_PORT)
+        DB_NAME: $(DB_NAME)
+        DB_USER: $(DB_USER)
+        DB_PASSWORD: $(DB_PASSWORD)
+        DB_SSLMODE: $(DB_SSLMODE)
